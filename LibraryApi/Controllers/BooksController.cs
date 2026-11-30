@@ -25,10 +25,19 @@ namespace LibraryApi.Controllers
         /// <response code="200">all books listed</response>
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<ActionResult<List<Book>>> GetAll()
+        public async Task<ActionResult<List<BookDto>>> GetAll()
         {
-            var books = await _context.Books.ToListAsync();
-            return Ok(books);   
+            var books = await _context.Books
+                .Select(b => new BookDto
+                {
+                    Id = b.Id,
+                    Title = b.Title,
+                    Author = b.Author,
+                    Year = b.Year
+                })
+                .ToListAsync();
+
+            return Ok(books);
         }
 
         /// <summary>
@@ -40,7 +49,7 @@ namespace LibraryApi.Controllers
         [HttpGet("{id}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<Book>> GetById(int id)
+        public async Task<ActionResult<BookDto>> GetById(int id)
         {
             var book = await _context.Books.FindAsync(id);
 
@@ -49,7 +58,7 @@ namespace LibraryApi.Controllers
                 return NotFound();
             }
 
-            return Ok(book);
+            return Ok(ToDto(book));
         }
 
         /// <summary>
@@ -61,7 +70,7 @@ namespace LibraryApi.Controllers
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<Book>> Create(CreateBookDto dto)
+        public async Task<ActionResult<BookDto>> Create(CreateBookDto dto)
         {
             var book = new Book
             {
@@ -73,7 +82,7 @@ namespace LibraryApi.Controllers
             _context.Books.Add(book);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetById), new {id = book.Id}, book);
+            return CreatedAtAction(nameof(GetById), new { id = book.Id }, ToDto(book));
         }
 
         /// <summary>
@@ -81,7 +90,7 @@ namespace LibraryApi.Controllers
         /// </summary>
         /// <param name="id">The id of the book to update</param>
         /// <param name="dto">the new book data</param>
-        /// <response code="204">book updated</response>
+        /// <response code="204">book updated</response>    
         /// <response code="400">broken json</response>
         /// <response code="404">no book with the given ID</response>
         [HttpPut("{id}")]
@@ -119,7 +128,7 @@ namespace LibraryApi.Controllers
         {
             var book = await _context.Books.FindAsync(id);
 
-            if(book == null)
+            if (book == null)
             {
                 return NotFound();
             }
@@ -130,5 +139,16 @@ namespace LibraryApi.Controllers
             return NoContent();
         }
 
+
+        private static BookDto ToDto(Book book)
+        {
+            return new BookDto
+            {
+                Id = book.Id,
+                Title = book.Title,
+                Author = book.Author,
+                Year = book.Year
+            };
+        }
     }
 }
