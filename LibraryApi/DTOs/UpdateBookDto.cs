@@ -8,9 +8,8 @@ namespace LibraryApi.DTOs
         [StringLength(200, ErrorMessage = "title can be at most 200 characters")]
         public string Title { get; set; } = "";
 
-        [Required(ErrorMessage = "author is required")]
-        [StringLength(100, ErrorMessage = "author can be at most 100 characters")]
-        public string Author { get; set; } = "";
+        [Range(1, int.MaxValue, ErrorMessage = "Author id must be a valid author id")]
+        public int AuthorId { get; set; }
 
         [Range(1, 2100, ErrorMessage = "year must be between 1 and 2100")]
         public int Year { get; set; }

@@ -32,7 +32,8 @@ namespace LibraryApi.Controllers
                 {
                     Id = b.Id,
                     Title = b.Title,
-                    Author = b.Author,
+                    AuthorId = b.AuthorId,
+                    AuthorName = b.Author!.Name,
                     Year = b.Year
                 })
                 .ToListAsync();
@@ -51,7 +52,9 @@ namespace LibraryApi.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<BookDto>> GetById(int id)
         {
-            var book = await _context.Books.FindAsync(id);
+            var book = await _context.Books
+                .Include(b => b.Author)
+                .FirstOrDefaultAsync(b => b.Id == id);
 
             if (book == null)
             {
@@ -72,11 +75,18 @@ namespace LibraryApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<BookDto>> Create(CreateBookDto dto)
         {
+            var author = await _context.Authors.FindAsync(dto.AuthorId);
+
+            if(author == null)
+            {
+                return BadRequest("author not found");
+            }
+
             var book = new Book
             {
                 Title = dto.Title,
-                Author = dto.Author,
-                Year = dto.Year
+                Year = dto.Year,
+                Author = author
             };
 
             _context.Books.Add(book);
@@ -106,8 +116,15 @@ namespace LibraryApi.Controllers
                 return NotFound();
             }
 
+            var authorExists = await _context.Authors.AnyAsync(a => a.Id == dto.AuthorId);
+
+            if (!authorExists)
+            {
+                return BadRequest("author not found");
+            }
+
             book.Title = dto.Title;
-            book.Author = dto.Author;
+            book.AuthorId = dto.AuthorId;
             book.Year = dto.Year;
 
             await _context.SaveChangesAsync();
@@ -146,7 +163,8 @@ namespace LibraryApi.Controllers
             {
                 Id = book.Id,
                 Title = book.Title,
-                Author = book.Author,
+                AuthorId = book.AuthorId,
+                AuthorName = book.Author?.Name ?? "",
                 Year = book.Year
             };
         }
